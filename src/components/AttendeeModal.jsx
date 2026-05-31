@@ -2,6 +2,13 @@ import { AnimatePresence, motion } from "framer-motion";
 import { FiX } from "react-icons/fi";
 
 export default function AttendeeModal({ attendee, onClose }) {
+  const initials = attendee?.fullName
+    ?.split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
   return (
     <AnimatePresence>
       {attendee ? (
@@ -33,10 +40,18 @@ export default function AttendeeModal({ attendee, onClose }) {
             >
               <FiX aria-hidden="true" />
             </button>
-            <img src={attendee.avatar} alt="" className="size-24 rounded-full object-cover" />
-            <h2 id="attendee-profile-title" className="mt-5 text-2xl font-bold">{attendee.name}</h2>
+            {attendee.avatar ? (
+              <img src={attendee.avatar} alt="" className="size-24 rounded-full object-cover" />
+            ) : (
+              <span className="grid size-24 place-items-center rounded-full bg-ink-900 text-2xl font-bold text-white dark:bg-white dark:text-ink-900">
+                {initials}
+              </span>
+            )}
+            <h2 id="attendee-profile-title" className="mt-5 text-2xl font-bold">{attendee.fullName}</h2>
             <p className="mt-1 text-sm font-semibold text-accent">{attendee.nickname}</p>
-            <p className="mt-4 leading-7 text-gray-600 dark:text-gray-300">{attendee.bio}</p>
+            <p className="mt-4 leading-7 text-gray-600 dark:text-gray-300">
+              {attendee.fullName} has contributed to the shared event gallery.
+            </p>
             <div className="mt-6 rounded-2xl bg-gray-50 p-4 dark:bg-white/10">
               <p className="text-3xl font-bold">{attendee.uploadedPhotos}</p>
               <p className="mt-1 text-sm font-semibold text-gray-500 dark:text-gray-400">Photos contributed</p>

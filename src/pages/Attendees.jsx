@@ -1,23 +1,23 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 // import { FiArrowDownAZ } from "react-icons/fi";
 import PageTransition from "../components/PageTransition.jsx";
 import SearchInput from "../components/SearchInput.jsx";
 import AttendeeCard from "../components/AttendeeCard.jsx";
 import AttendeeModal from "../components/AttendeeModal.jsx";
 import EmptyState from "../components/EmptyState.jsx";
-import { attendees } from "../data/sampleData.js";
+import LoadingSkeleton from "../components/LoadingSkeleton.jsx";
 import { useDebouncedValue } from "../hooks/useDebouncedValue.js";
+import { useAttendeeStore } from "../context/attendeeStore.js";
 
 export default function Attendees() {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(null);
   const debouncedQuery = useDebouncedValue(query);
+  const { attendees, loading, error, loadAttendees } = useAttendeeStore();
 
-  const filteredAttendees = useMemo(() => {
-    return attendees
-      .filter((attendee) => attendee.name.toLowerCase().includes(debouncedQuery.toLowerCase()))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [debouncedQuery]);
+  useEffect(() => {
+    loadAttendees(debouncedQuery);
+  }, [debouncedQuery, loadAttendees]);
 
   return (
     <PageTransition>
@@ -35,15 +35,18 @@ export default function Attendees() {
             Sorted A-Z
           </div>
         </div>
-        
 
         <div className="mb-6 max-w-xl">
           <SearchInput value={query} onChange={setQuery} placeholder="Search attendees by name" />
         </div>
 
-        {filteredAttendees.length ? (
+        {loading ? (
+          <LoadingSkeleton count={3} />
+        ) : error ? (
+          <EmptyState title="Could not load attendees" message={error} />
+        ) : attendees.length ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredAttendees.map((attendee) => (
+            {attendees.map((attendee) => (
               <AttendeeCard key={attendee.id} attendee={attendee} onSelect={setSelected} />
             ))}
           </div>

@@ -5,9 +5,10 @@ import PageTransition from "../components/PageTransition.jsx";
 import StatPill from "../components/StatPill.jsx";
 import PhotoCard from "../components/PhotoCard.jsx";
 import PhotoModal from "../components/PhotoModal.jsx";
-import { attendees } from "../data/sampleData.js";
+import EmptyState from "../components/EmptyState.jsx";
 import { usePhotoStore } from "../context/photoStore.js";
-import { useState } from "react";
+import { useAttendeeStore } from "../context/attendeeStore.js";
+import { useEffect, useState } from "react";
 
 const highlights = [
   "Golden-hour arrivals",
@@ -17,9 +18,27 @@ const highlights = [
 ];
 
 export default function Home() {
-  const { photos } = usePhotoStore();
+  const { photos, loadPhotos } = usePhotoStore();
+  const { attendees, loadAttendees } = useAttendeeStore();
   const [preview, setPreview] = useState(null);
   const recentPhotos = photos.slice(0, 3);
+const date = new Date();
+
+const options = {
+  weekday: "long",
+  year: "numeric",
+  month: "long",
+  day: "numeric"
+};
+
+const formattedDate = date.toLocaleDateString("en-US", options)
+  .replace(/,/g, "");
+
+// console.log(formattedDate);
+  useEffect(() => {
+    loadPhotos();
+    loadAttendees();
+  }, [loadAttendees, loadPhotos]);
 
   return (
     <PageTransition>
@@ -33,7 +52,7 @@ export default function Home() {
                 animate={{ opacity: 1, y: 0 }}
                 className="text-sm font-bold uppercase tracking-[0.24em] text-accent"
               >
-                May 24, 2026
+                {formattedDate}
               </motion.p>
               <motion.h1
                 initial={{ opacity: 0, y: 18 }}
@@ -82,26 +101,38 @@ export default function Home() {
               transition={{ delay: 0.18, duration: 0.36 }}
               className="glass-panel rounded-2xl p-3"
             >
-              <div className="grid grid-cols-2 gap-3">
-                {recentPhotos.slice(0, 2).map((photo) => (
-                  <img
-                    key={photo.id}
-                    src={photo.url}
-                    alt=""
-                    className="aspect-[4/5] rounded-2xl object-cover"
-                    loading="lazy"
-                  />
-                ))}
-                <div className="col-span-2 grid grid-cols-[1fr_auto] items-center gap-3 rounded-2xl bg-white p-4 dark:bg-gray-950">
-                  <div>
-                    <p className="font-bold">Live event library</p>
-                    <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Optimized, searchable, and ready to save.</p>
+              {recentPhotos.length ? (
+                <div className="grid grid-cols-2 gap-3">
+                  {recentPhotos.slice(0, 2).map((photo) => (
+                    <img
+                      key={photo.id}
+                      src={photo.url}
+                      alt=""
+                      className="aspect-[4/5] rounded-2xl object-cover"
+                      loading="lazy"
+                    />
+                  ))}
+                  <div className="col-span-2 grid grid-cols-[1fr_auto] items-center gap-3 rounded-2xl bg-white p-4 dark:bg-gray-950">
+                    <div>
+                      <p className="font-bold">Live event library</p>
+                      <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Optimized, searchable, and ready to save.</p>
+                    </div>
+                    <span className="grid size-12 place-items-center rounded-2xl bg-success/10 text-success">
+                      <FiImage size={22} aria-hidden="true" />
+                    </span>
                   </div>
-                  <span className="grid size-12 place-items-center rounded-2xl bg-success/10 text-success">
-                    <FiImage size={22} aria-hidden="true" />
-                  </span>
                 </div>
-              </div>
+              ) : (
+                <div className="grid min-h-80 place-items-center rounded-2xl bg-white p-6 text-center dark:bg-gray-950">
+                  <div>
+                    <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-gray-100 text-accent dark:bg-white/10">
+                      <FiImage size={24} aria-hidden="true" />
+                    </span>
+                    <p className="mt-4 font-bold">No photos yet</p>
+                    <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Upload the first memory to start the shared gallery.</p>
+                  </div>
+                </div>
+              )}
             </motion.div>
           </div>
         </div>
@@ -136,11 +167,20 @@ export default function Home() {
             </div>
             <Link to="/gallery" className="text-sm font-bold text-accent">See all</Link>
           </div>
-          <div className="columns-1 gap-5 sm:columns-2">
-            {recentPhotos.map((photo) => (
-              <PhotoCard key={photo.id} photo={photo} onPreview={setPreview} />
-            ))}
-          </div>
+          {recentPhotos.length ? (
+            <div className="columns-1 gap-5 sm:columns-2">
+              {recentPhotos.map((photo) => (
+                <PhotoCard key={photo.id} photo={photo} onPreview={setPreview} />
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              title="No uploads yet"
+              message="Once attendees upload photos, the newest moments will appear here."
+              actionLabel="Upload Photos"
+              actionTo="/upload"
+            />
+          )}
         </div>
       </section>
       <PhotoModal photo={preview} onClose={() => setPreview(null)} />

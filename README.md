@@ -35,6 +35,7 @@ cp .env.example .env
 VITE_CLOUDINARY_CLOUD_NAME=your_cloud_name
 VITE_CLOUDINARY_UPLOAD_PRESET=your_unsigned_upload_preset
 VITE_CLOUDINARY_FOLDER=memories
+VITE_API_URL=http://localhost:5000/api
 ```
 
 4. Start the app:
@@ -43,19 +44,32 @@ VITE_CLOUDINARY_FOLDER=memories
 npm run dev
 ```
 
+## Backend Setup
+
+Start the Node/MongoDB API from the sibling backend folder:
+
+```bash
+cd ../memories-backend
+npm install
+cp .env.example .env
+npm run dev
+```
+
+The frontend reads attendees and photos from `VITE_API_URL`. The gallery is populated only from the backend.
+
 ## Cloudinary Setup
 
-Create an unsigned upload preset in Cloudinary and restrict it to images. The app stores image metadata in localStorage for the demo:
+Create an unsigned upload preset in Cloudinary and restrict it to images. The app uploads images to Cloudinary first, then stores metadata in MongoDB through the backend:
 
 - uploader name
 - upload date
 - optimized image URL
 - Cloudinary `public_id`
 
-For production, connect the same metadata shape to your backend or database so all attendees share one synchronized event gallery.
+The backend keeps the shared event gallery synchronized for all attendees.
 
 ## Notes
 
 - If Cloudinary environment variables are missing, the app shows an error toast instead of attempting upload.
-- Sample attendees and gallery images are included for local testing.
+- Attendees and gallery photos come from MongoDB through the backend API.
 - The UI supports dark mode and is optimized for phone-sized screens first.

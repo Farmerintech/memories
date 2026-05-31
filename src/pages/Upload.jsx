@@ -6,10 +6,12 @@ import PageTransition from "../components/PageTransition.jsx";
 import UploadDropzone from "../components/UploadDropzone.jsx";
 import { uploadImageToCloudinary } from "../services/cloudinary.js";
 import { usePhotoStore } from "../context/photoStore.js";
+import { useAttendeeStore } from "../context/attendeeStore.js";
 
 export default function Upload() {
   const navigate = useNavigate();
-  const { addPhotos } = usePhotoStore();
+  const { addPhoto } = usePhotoStore();
+  const { addAttendee } = useAttendeeStore();
   const [files, setFiles] = useState([]);
   const [uploaderName, setUploaderName] = useState("");
   const [progress, setProgress] = useState(0);
@@ -29,6 +31,7 @@ export default function Upload() {
     setUploading(true);
     setProgress(4);
     try {
+      const attendee = await addAttendee({ fullName: uploaderName.trim() });
       const uploaded = [];
       for (let index = 0; index < files.length; index += 1) {
         const file = files[index];
@@ -36,18 +39,15 @@ export default function Upload() {
           const overall = Math.round(((index + fileProgress / 100) / files.length) * 100);
           setProgress(overall);
         });
-        uploaded.push({
-          id: crypto.randomUUID(),
+        const savedPhoto = await addPhoto({
           publicId: result.publicId,
-          url: result.url,
-          originalUrl: result.originalUrl,
+          imageUrl: result.url,
           uploaderName: uploaderName.trim(),
-          uploadedAt: new Date().toISOString(),
-          likes: 0,
+          attendeeId: attendee.id,
           tags: ["uploaded"]
         });
+        uploaded.push(savedPhoto);
       }
-      addPhotos(uploaded);
       toast.success(`${uploaded.length} photo${uploaded.length > 1 ? "s" : ""} uploaded`);
       navigate("/gallery");
     } catch (error) {

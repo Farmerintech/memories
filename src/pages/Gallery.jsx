@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { FiArchive, FiImage, FiPlus } from "react-icons/fi";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
@@ -13,27 +13,21 @@ import { useDebouncedValue } from "../hooks/useDebouncedValue.js";
 import { downloadPhotosZip } from "../utils/download.js";
 
 export default function Gallery() {
-  const { photos, likedPhotoIds } = usePhotoStore();
+  const { photos, likedPhotoIds, loading, error, loadPhotos } = usePhotoStore();
   const [query, setQuery] = useState("");
   const [preview, setPreview] = useState(null);
   const [loadingZip, setLoadingZip] = useState(false);
   const debouncedQuery = useDebouncedValue(query);
 
-  const filteredPhotos = useMemo(() => {
-    const normalized = debouncedQuery.toLowerCase();
-    return photos.filter((photo) => {
-      return (
-        photo.uploaderName.toLowerCase().includes(normalized) ||
-        photo.tags?.some((tag) => tag.toLowerCase().includes(normalized))
-      );
-    });
-  }, [debouncedQuery, photos]);
+  useEffect(() => {
+    loadPhotos(debouncedQuery ? { search: debouncedQuery } : {});
+  }, [debouncedQuery, loadPhotos]);
 
   async function handleZip() {
-    if (!filteredPhotos.length) return;
+    if (!photos.length) return;
     setLoadingZip(true);
     try {
-      await downloadPhotosZip(filteredPhotos);
+      await downloadPhotosZip(photos);
     } catch {
       toast.error("ZIP download failed. Some photo hosts may block cross-origin downloads.");
     } finally {
@@ -56,7 +50,7 @@ export default function Gallery() {
             <button
               type="button"
               onClick={handleZip}
-              disabled={loadingZip || !filteredPhotos.length}
+              disabled={loadingZip || !photos.length}
               className="focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-white px-5 text-sm font-bold shadow-sm transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/10 dark:bg-white/10"
             >
               <FiArchive aria-hidden="true" />
@@ -75,18 +69,20 @@ export default function Gallery() {
         <div className="mb-6 grid gap-3 md:grid-cols-[1fr_auto_auto] md:items-center">
           <SearchInput value={query} onChange={setQuery} placeholder="Search by uploader or moment" />
           <div className="rounded-2xl bg-white px-4 py-3 text-sm font-bold shadow-sm dark:bg-white/10">
-            {filteredPhotos.length} photos
+            {photos.length} photos
           </div>
           <div className="rounded-2xl bg-white px-4 py-3 text-sm font-bold shadow-sm dark:bg-white/10">
             {likedPhotoIds.length} liked
           </div>
         </div>
 
-        {photos.length === 0 ? (
+        {loading ? (
           <LoadingSkeleton />
-        ) : filteredPhotos.length ? (
+        ) : error ? (
+          <EmptyState title="Could not load photos" message={error} />
+        ) : photos.length ? (
           <div className="columns-1 gap-5 sm:columns-2 lg:columns-3 xl:columns-4">
-            {filteredPhotos.map((photo) => (
+            {photos.map((photo) => (
               <PhotoCard key={photo.id} photo={photo} onPreview={setPreview} />
             ))}
           </div>

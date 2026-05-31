@@ -8,7 +8,7 @@ import { copyImageLink, downloadImage } from "../utils/download.js";
 export default function PhotoCard({ photo, onPreview }) {
   const { likedPhotoIds, toggleLike } = usePhotoStore();
   const liked = likedPhotoIds.includes(photo.id);
-  const totalLikes = photo.likes + (liked ? 1 : 0);
+  const totalLikes = photo.likes;
 
   async function handleDownload(event) {
     event.stopPropagation();
@@ -62,7 +62,13 @@ export default function PhotoCard({ photo, onPreview }) {
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
-              onClick={() => toggleLike(photo.id)}
+              onClick={async () => {
+                try {
+                  await toggleLike(photo.id);
+                } catch {
+                  toast.error("Could not update like");
+                }
+              }}
               className={`focus-ring inline-flex min-h-11 items-center gap-2 rounded-2xl px-4 text-sm font-bold transition ${
                 liked
                   ? "bg-rose-50 text-rose-600 dark:bg-rose-500/15"
